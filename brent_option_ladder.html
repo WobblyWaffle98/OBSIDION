@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brent Option Ladder — Live blpapi</title>
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-panel: #0f1624;
+      --bg-header: #131c2e;
+      --bg-row-hover: #172238;
+      --bg-itm: rgba(37, 99, 235, 0.08);
+      --bg-atm: rgba(245, 158, 11, 0.14);
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.4;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg-header);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .dot.live {
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .dot.error {
+      background: var(--accent-red);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      background: var(--bg-app);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      width: 250px;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    button {
+      background: var(--bg-header);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      background: var(--bg-row-hover);
+      border-color: var(--accent-blue);
+    }
+
+    button.primary {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      background: #2563eb;
+    }
+
+    .timer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 18px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .timer-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .progress-wrap {
+      width: 160px;
+      height: 5px;
+      background: var(--bg-app);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent-blue);
+      transition: width 0.5s linear;
+    }
+
+    .banner {
+      margin: 14px 18px 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fca5a5;
+      font-size: 12px;
+      display: none;
+    }
+
+    .banner.visible {
+      display: block;
+    }
+
+    .table-wrap {
+      margin: 14px 18px 24px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    thead tr.group-row th {
+      background: var(--bg-header);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    thead tr.col-row th {
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    th.strike-col, td.strike-col {
+      text-align: center;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.9);
+      border-left: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    tr.itm td.call-cell {
+      background: var(--bg-itm);
+    }
+
+    tr.otm td.put-cell {
+      background: var(--bg-itm);
+    }
+
+    tr.atm td {
+      background: var(--bg-atm);
+    }
+
+    tr.atm td.strike-col {
+      color: var(--accent-amber);
+    }
+
+    tbody tr:hover td {
+      background: var(--bg-row-hover);
+    }
+
+    .bid {
+      color: var(--accent-green);
+    }
+
+    .ask {
+      color: #f87171;
+    }
+
+    .last {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .ivol {
+      color: #93c5fd;
+    }
+
+    .empty-state {
+      text-align: center !important;
+      padding: 40px 16px !important;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 620px;
+      padding: 18px;
+    }
+
+    .modal h2 {
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 220px;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      margin-bottom: 12px;
+      resize: vertical;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Brent Option Ladder</h1>
+      <span class="badge" id="statusBadge">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Idle</span>
+      </span>
+      <span class="badge">
+        Underlying: <strong class="mono" id="underlyingDisplay">—</strong>
+      </span>
+    </div>
+
+    <div class="controls">
+      <input
+        type="text"
+        id="endpointInput"
+        placeholder="http://127.0.0.1:5000/api/ladder"
+        aria-label="Bridge Endpoint URL"
+      />
+      <button id="saveEndpointBtn">Save URL</button>
+      <button class="primary" id="refreshNowBtn">Refresh Now</button>
+      <button id="toggleTimerBtn">Pause Timer</button>
+      <button id="openJsonModalBtn">Paste JSON</button>
+    </div>
+  </header>
+
+  <div class="timer-bar">
+    <div class="timer-left">
+      <span>Auto-refresh every <strong>15:00</strong></span>
+      <span>Next fetch in: <strong class="mono" id="countdownDisplay">15:00</strong></span>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+    </div>
+    <div class="mono" id="lastUpdatedDisplay">Last update: Never</div>
+  </div>
+
+  <div class="banner" id="errorBanner"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr class="group-row">
+          <th colspan="4">CALLS (PX_BID / PX_ASK / PX_LAST / IVOL_MID)</th>
+          <th class="strike-col" rowspan="2">STRIKE</th>
+          <th colspan="4">PUTS (IVOL_MID / PX_LAST / PX_BID / PX_ASK)</th>
+        </tr>
+        <tr class="col-row">
+          <th>BID</th>
+          <th>ASK</th>
+          <th>LAST</th>
+          <th>IVOL</th>
+          <th>IVOL</th>
+          <th>LAST</th>
+          <th>BID</th>
+          <th>ASK</th>
+        </tr>
+      </thead>
+      <tbody id="ladderBody">
+        <tr>
+          <td colspan="9" class="empty-state">
+            Waiting for live data from <code>http://127.0.0.1:5000/api/ladder</code>. Start <code>blp_ladder_bridge.py</code> or click <strong>Paste JSON</strong>.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="modal-backdrop" id="jsonModal">
+    <div class="modal">
+      <h2>Load Ladder JSON Manually</h2>
+      <p>Paste a JSON payload matching <code>{ "underlying": { "ticker": "COH7 Comdty", "price": ... }, "rows": [ { "strike": 99, "call": {...}, "put": {...} } ] }</code>.</p>
+      <textarea id="jsonTextarea" placeholder='{"underlying":{"ticker":"COH7 Comdty","price":98.5},"rows":[{"strike":99,"call":{"PX_BID":1.2,"PX_ASK":1.35,"PX_LAST":1.28,"IVOL_MID":24.5},"put":{"PX_BID":1.6,"PX_ASK":1.75,"PX_LAST":1.7,"IVOL_MID":25.1}}]}'></textarea>
+      <div class="modal-actions">
+        <button id="closeJsonModalBtn">Cancel</button>
+        <button class="primary" id="applyJsonBtn">Apply JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const REFRESH_INTERVAL_SEC = 15 * 60; // 900 seconds = 15 minutes
+    const STORAGE_KEY = "blp_ladder_endpoint_v1";
+    const DEFAULT_ENDPOINT = "http://127.0.0.1:5000/api/ladder";
+
+    let remainingSec = REFRESH_INTERVAL_SEC;
+    let isPaused = false;
+    let isFetching = false;
+
+    const endpointInput = document.getElementById("endpointInput");
+    const saveEndpointBtn = document.getElementById("saveEndpointBtn");
+    const refreshNowBtn = document.getElementById("refreshNowBtn");
+    const toggleTimerBtn = document.getElementById("toggleTimerBtn");
+    const countdownDisplay = document.getElementById("countdownDisplay");
+    const progressBar = document.getElementById("progressBar");
+    const lastUpdatedDisplay = document.getElementById("lastUpdatedDisplay");
+    const underlyingDisplay = document.getElementById("underlyingDisplay");
+    const ladderBody = document.getElementById("ladderBody");
+    const errorBanner = document.getElementById("errorBanner");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    const jsonModal = document.getElementById("jsonModal");
+    const jsonTextarea = document.getElementById("jsonTextarea");
+    const openJsonModalBtn = document.getElementById("openJsonModalBtn");
+    const closeJsonModalBtn = document.getElementById("closeJsonModalBtn");
+    const applyJsonBtn = document.getElementById("applyJsonBtn");
+
+    function loadEndpoint() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      endpointInput.value = saved && saved.trim() ? saved.trim() : DEFAULT_ENDPOINT;
+    }
+
+    function setStatus(state, text) {
+      statusDot.className = "dot" + (state ? ` ${state}` : "");
+      statusText.textContent = text;
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.add("visible");
+      setStatus("error", "Disconnected");
+    }
+
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.classList.remove("visible");
+    }
+
+    function fmtNum(val, decimals = 2) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) {
+        return "—";
+      }
+      return Number(val).toFixed(decimals);
+    }
+
+    function fmtIvol(val) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) {
+        return "—";
+      }
+      return `${Number(val).toFixed(2)}%`;
+    }
+
+    function renderLadder(payload) {
+      if (!payload || !Array.isArray(payload.rows)) {
+        throw new Error("Invalid payload: missing 'rows' array.");
+      }
+
+      const spot = payload.underlying && typeof payload.underlying.price === "number"
+        ? payload.underlying.price
+        : null;
+      const ticker = payload.underlying && payload.underlying.ticker
+        ? payload.underlying.ticker
+        : "COH7 Comdty";
+
+      underlyingDisplay.textContent = spot !== null
+        ? `${ticker} @ ${fmtNum(spot, 2)}`
+        : ticker;
+
+      const sortedRows = [...payload.rows].sort((a, b) => Number(a.strike) - Number(b.strike));
+
+      if (sortedRows.length === 0) {
+        ladderBody.innerHTML = `<tr><td colspan="9" class="empty-state">No option rows returned.</td></tr>`;
+        return;
+      }
+
+      let nearestStrike = null;
+      let minDiff = Infinity;
+      if (spot !== null) {
+        for (const r of sortedRows) {
+          const diff = Math.abs(Number(r.strike) - spot);
+          if (diff < minDiff) {
+            minDiff = diff;
+            nearestStrike = Number(r.strike);
+          }
+        }
+      }
+
+      const html = sortedRows.map((row) => {
+        const strike = Number(row.strike);
+        const call = row.call || {};
+        const put = row.put || {};
+
+        const isAtm = nearestStrike !== null && strike === nearestStrike;
+        const isCallItm = spot !== null && strike < spot;
+        const rowClass = [
+          isAtm ? "atm" : "",
+          isCallItm ? "itm" : "otm"
+        ].filter(Boolean).join(" ");
+
+        return `
+          <tr class="${rowClass}">
+            <td class="call-cell bid">${fmtNum(call.PX_BID, 2)}</td>
+            <td class="call-cell ask">${fmtNum(call.PX_ASK, 2)}</td>
+            <td class="call-cell last">${fmtNum(call.PX_LAST, 2)}</td>
+            <td class="call-cell ivol">${fmtIvol(call.IVOL_MID)}</td>
+            <td class="strike-col">${fmtNum(strike, 2)}</td>
+            <td class="put-cell ivol">${fmtIvol(put.IVOL_MID)}</td>
+            <td class="put-cell last">${fmtNum(put.PX_LAST, 2)}</td>
+            <td class="put-cell bid">${fmtNum(put.PX_BID, 2)}</td>
+            <td class="put-cell ask">${fmtNum(put.PX_ASK, 2)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      ladderBody.innerHTML = html;
+
+      const now = new Date();
+      lastUpdatedDisplay.textContent = `Last update: ${now.toLocaleTimeString()}`;
+      setStatus("live", "Live blpapi");
+      clearError();
+    }
+
+    async function fetchLadder() {
+      if (isFetching) return;
+      const url = endpointInput.value.trim();
+      if (!url) {
+        showError("Please enter a valid endpoint URL.");
+        return;
+      }
+
+      isFetching = true;
+      setStatus("", "Fetching...");
+
+      try {
+        const res = await fetch(url, {
+          method: "GET",
+          headers: { "Accept": "application/json" },
+          cache: "no-store"
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status} from ${url}: ${errText || res.statusText}`);
+        }
+
+        const data = await res.json();
+        if (data.error) {
+          throw new Error(`Bridge error: ${data.error}`);
+        }
+
+        renderLadder(data);
+        remainingSec = REFRESH_INTERVAL_SEC;
+      } catch (err) {
+        let hint = "";
+        if (window.location.protocol === "https:" && url.startsWith("http://")) {
+          hint = " (Browser may block http:// from an https:// page—open this HTML file locally via file://.)";
+        }
+        showError(`${err.message}${hint}`);
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    function updateCountdownDisplay() {
+      const mins = Math.floor(remainingSec / 60);
+      const secs = remainingSec % 60;
+      countdownDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      const pct = Math.max(0, Math.min(100, (remainingSec / REFRESH_INTERVAL_SEC) * 100));
+      progressBar.style.width = `${pct}%`;
+    }
+
+    setInterval(() => {
+      if (isPaused) return;
+      if (remainingSec <= 1) {
+        remainingSec = REFRESH_INTERVAL_SEC;
+        updateCountdownDisplay();
+        fetchLadder();
+      } else {
+        remainingSec -= 1;
+        updateCountdownDisplay();
+      }
+    }, 1000);
+
+    saveEndpointBtn.addEventListener("click", () => {
+      const val = endpointInput.value.trim() || DEFAULT_ENDPOINT;
+      endpointInput.value = val;
+      localStorage.setItem(STORAGE_KEY, val);
+      remainingSec = REFRESH_INTERVAL_SEC;
+      updateCountdownDisplay();
+      fetchLadder();
+    });
+
+    refreshNowBtn.addEventListener("click", () => {
+      remainingSec = REFRESH_INTERVAL_SEC;
+      updateCountdownDisplay();
+      fetchLadder();
+    });
+
+    toggleTimerBtn.addEventListener("click", () => {
+      isPaused = !isPaused;
+      toggleTimerBtn.textContent = isPaused ? "Resume Timer" : "Pause Timer";
+    });
+
+    openJsonModalBtn.addEventListener("click", () => {
+      jsonModal.classList.add("open");
+    });
+
+    closeJsonModalBtn.addEventListener("click", () => {
+      jsonModal.classList.remove("open");
+    });
+
+    applyJsonBtn.addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(jsonTextarea.value);
+        renderLadder(parsed);
+        jsonModal.classList.remove("open");
+      } catch (err) {
+        alert(`Invalid JSON: ${err.message}`);
+      }
+    });
+
+    loadEndpoint();
+    updateCountdownDisplay();
+    fetchLadder();
+  </script>
+</body>
+</html>
