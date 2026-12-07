@@ -16,6 +16,9 @@ UNDERLYING_TICKER = "COH7 Comdty"
 CALL_PREFIX = "COH7C"
 PUT_PREFIX = "COH7P"
 
+# Generic 1st-12th month ICE Brent futures curve
+FUTURES_CURVE_TICKERS = [f"CO{i} Comdty" for i in range(1, 13)]
+
 # Configure the strikes you want on the ladder (includes 99 from your original script)
 STRIKES = [90, 92, 94, 95, 96, 97, 98, 99, 100, 101, 102, 104, 106, 108]
 
@@ -46,8 +49,8 @@ def fetch_bloomberg_ladder():
         service = session.getService("//blp/refdata")
         request = service.createRequest("ReferenceDataRequest")
 
-        # Build list of securities: underlying + Calls + Puts for each strike
-        securities = [UNDERLYING_TICKER]
+        # Build list of securities: underlying + futures curve + Calls + Puts for each strike
+        securities = [UNDERLYING_TICKER] + FUTURES_CURVE_TICKERS
         for strike in STRIKES:
             strike_str = f"{strike:g}"
             securities.append(f"{CALL_PREFIX} {strike_str} Comdty")
@@ -124,6 +127,17 @@ def fetch_bloomberg_ladder():
                 },
             })
 
+        futures_curve = []
+        for idx, fut_ticker in enumerate(FUTURES_CURVE_TICKERS, start=1):
+            f_data = raw_data.get(fut_ticker, {})
+            futures_curve.append({
+                "contract": fut_ticker,
+                "label": f"M{idx}",
+                "PX_LAST": f_data.get("PX_LAST"),
+                "PX_BID": f_data.get("PX_BID"),
+                "PX_ASK": f_data.get("PX_ASK"),
+            })
+
         return {
             "underlying": {
                 "ticker": UNDERLYING_TICKER,
@@ -131,6 +145,7 @@ def fetch_bloomberg_ladder():
             },
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "errors": errors,
+            "futures_curve": futures_curve,
             "rows": ladder_rows,
         }
 

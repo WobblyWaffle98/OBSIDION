@@ -1,665 +1,1347 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Brent Option Ladder — Live blpapi</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080a" />
+  <title>OBSIDION · ICE Brent Options &amp; Futures Curve</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    (() => {
+      try {
+        const t = localStorage.getItem('modulus-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <style>
+    /* ==========================================================================
+       MODULUS · COSMIC OBSIDIAN × PETRONAS EMERALD
+       ========================================================================== */
     :root {
-      --bg-app: #090d16;
-      --bg-panel: #0f1624;
-      --bg-header: #131c2e;
-      --bg-row-hover: #172238;
-      --bg-itm: rgba(37, 99, 235, 0.08);
-      --bg-atm: rgba(245, 158, 11, 0.14);
-      --border: #1e293b;
-      --border-strong: #334155;
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-blue: #3b82f6;
-      --accent-green: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-red: #ef4444;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --outer: #05060a;
+      --shell: rgba(10, 12, 18, 0.92);
+      --shell-solid: #0a0c12;
+      --bg: #070810;
+      --p: rgba(14, 16, 24, 0.78);
+      --p-solid: #0e1018;
+      --p2: #141620;
+      --glass: rgba(255, 255, 255, 0.035);
+      --glass-hi: rgba(255, 255, 255, 0.065);
+      --glass-card: linear-gradient(165deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
+      --well: rgba(6, 8, 14, 0.62);
+      --ln: rgba(255, 255, 255, 0.07);
+      --ln-hi: rgba(255, 255, 255, 0.14);
+      --rim: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --rim-hi: inset 0 1px 0 rgba(255, 255, 255, 0.11);
+      --tx: #eaf1f0;
+      --tx-soft: #b4c5c3;
+      --mu: #667b79;
+      --ac: #00a19c;
+      --ac-hi: #00d2b8;
+      --ac-soft: rgba(0, 161, 156, 0.12);
+      --ac-glow: rgba(0, 210, 184, 0.28);
+      --up: #00d4a1;
+      --dn: #f26d6d;
+      --amber: #f59e0b;
+      --ma50: #6cb8ff;
+      --btn-tx: #ffffff;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      --shadow-shell: 0 40px 100px rgba(0, 0, 0, 0.75);
+      --blur: blur(16px);
+      --sf: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+      --ss: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color-scheme: dark;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :root[data-theme=light] {
+      --outer: #e5eeee;
+      --shell: rgba(244, 249, 249, 0.92);
+      --shell-solid: #f4f9f9;
+      --bg: #ecf4f4;
+      --p: rgba(255, 255, 255, 0.82);
+      --p-solid: #ffffff;
+      --p2: #e4f0ef;
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-hi: rgba(255, 255, 255, 0.88);
+      --glass-card: linear-gradient(165deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 251, 251, 0.85) 100%);
+      --well: rgba(226, 239, 238, 0.55);
+      --ln: rgba(12, 48, 46, 0.10);
+      --ln-hi: rgba(0, 140, 135, 0.30);
+      --rim: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --rim-hi: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --tx: #0a1c1b;
+      --tx-soft: #2c4a47;
+      --mu: #577774;
+      --ac: #008b86;
+      --ac-hi: #00a19c;
+      --ac-soft: rgba(0, 140, 135, 0.11);
+      --ac-glow: rgba(0, 140, 135, 0.22);
+      --up: #00916d;
+      --dn: #c93b3b;
+      --amber: #d97706;
+      --ma50: #2979c9;
+      --btn-tx: #ffffff;
+      --shadow: 0 12px 32px rgba(9, 44, 42, 0.08);
+      --shadow-shell: 0 24px 64px rgba(9, 44, 42, 0.11);
+      --blur: blur(12px);
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html {
+      height: auto;
+      min-height: 100%;
+      overflow-x: clip;
+      overflow-y: auto;
+      scroll-behavior: smooth;
     }
 
     body {
-      background: var(--bg-app);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      line-height: 1.4;
-      min-height: 100vh;
+      margin: 0;
+      min-height: 100dvh;
+      padding: clamp(10px, 1.8vw, 22px);
+      overflow-x: clip;
+      background-color: var(--outer);
+      background-image:
+        radial-gradient(1100px 600px at 8% -8%, rgba(0, 161, 156, 0.22), transparent 60%),
+        radial-gradient(800px 400px at 92% 2%, rgba(0, 210, 184, 0.10), transparent 55%),
+        radial-gradient(600px 500px at 5% 95%, rgba(0, 120, 115, 0.12), transparent 60%);
+      color: var(--tx);
+      font: 13px/1.5 var(--ss);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .topbar {
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1560px;
+      margin: 0 auto;
+      min-height: calc(100dvh - clamp(20px, 3.6vw, 44px));
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 18px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .brand h1 {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: 0.2px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      background: var(--bg-header);
-      border: 1px solid var(--border-strong);
-      color: var(--text-secondary);
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-
-    .dot.live {
-      background: var(--accent-green);
-      box-shadow: 0 0 8px var(--accent-green);
-    }
-
-    .dot.error {
-      background: var(--accent-red);
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    input[type="text"] {
-      background: var(--bg-app);
-      color: var(--text-primary);
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      width: 250px;
-    }
-
-    input[type="text"]:focus {
-      outline: none;
-      border-color: var(--accent-blue);
-    }
-
-    button {
-      background: var(--bg-header);
-      color: var(--text-primary);
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    button:hover {
-      background: var(--bg-row-hover);
-      border-color: var(--accent-blue);
-    }
-
-    button.primary {
-      background: var(--accent-blue);
-      border-color: var(--accent-blue);
-      color: #ffffff;
-    }
-
-    button.primary:hover {
-      background: #2563eb;
-    }
-
-    .timer-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 8px 18px;
-      background: var(--bg-header);
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .timer-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .mono {
-      font-family: var(--font-mono);
-    }
-
-    .progress-wrap {
-      width: 160px;
-      height: 5px;
-      background: var(--bg-app);
-      border-radius: 999px;
+      flex-direction: column;
+      background: var(--shell);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--ln);
+      border-radius: 24px;
+      box-shadow: var(--rim), var(--shadow-shell);
       overflow: hidden;
     }
 
-    .progress-fill {
-      height: 100%;
-      width: 100%;
-      background: var(--accent-blue);
-      transition: width 0.5s linear;
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--ln-hi); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ac); }
+
+    button, input, select, textarea { font: inherit; }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 20px;
+      padding: 16px clamp(18px, 2.4vw, 28px);
+      border-bottom: 1px solid var(--ln);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
+      flex-wrap: wrap;
+    }
+
+    .head-l {
+      display: flex;
+      align-items: center;
+      gap: 14px 20px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font: 700 15px var(--ss);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--tx);
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--ac-soft);
+      border: 1px solid color-mix(in srgb, var(--ac-hi) 40%, var(--ln));
+      box-shadow: 0 0 22px var(--ac-glow);
+    }
+
+    #app-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--well);
+      border: 1px solid var(--ln);
+      box-shadow: var(--rim);
+    }
+
+    #app-tabs button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 6px 16px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--mu);
+      font: 600 12.5px var(--ss);
+      cursor: pointer;
+      transition: color .18s ease, background .18s ease, border-color .18s ease;
+    }
+
+    #app-tabs button:hover { color: var(--tx); }
+
+    #app-tabs button[aria-selected=true] {
+      color: var(--tx);
+      background: var(--glass-hi);
+      border-color: var(--ln-hi);
+      box-shadow: var(--rim-hi), 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .tick {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 14px 5px 8px;
+      border-radius: 999px;
+      background: var(--well);
+      border: 1px solid var(--ln);
+    }
+
+    .tick .pill-tag {
+      font: 600 11px var(--sf);
+      letter-spacing: 0.05em;
+      color: var(--ac-hi);
+      background: var(--ac-soft);
+      border: 1px solid color-mix(in srgb, var(--ac-hi) 35%, transparent);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .tick b {
+      font: 600 17px var(--sf);
+      color: var(--tx);
+    }
+
+    .head-r {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--mu);
+      font: 600 10.5px var(--sf);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      background: var(--well);
+      border: 1px solid var(--ln);
+      border-radius: 999px;
+    }
+
+    .live-indicator.live {
+      color: var(--up);
+      background: color-mix(in srgb, var(--up) 10%, var(--well));
+      border-color: color-mix(in srgb, var(--up) 35%, var(--ln));
+    }
+
+    .live-indicator.error {
+      color: var(--dn);
+      background: color-mix(in srgb, var(--dn) 10%, var(--well));
+      border-color: color-mix(in srgb, var(--dn) 35%, var(--ln));
+    }
+
+    .live-indicator i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .live-indicator.live i {
+      animation: pulseDot 2.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(0, 212, 161, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(0, 212, 161, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 212, 161, 0); }
+    }
+
+    /* Inputs & Buttons */
+    select, .f {
+      background: var(--well);
+      border: 1px solid var(--ln);
+      box-shadow: var(--rim);
+      border-radius: 999px;
+      color: var(--tx);
+      padding: 7px 14px;
+      min-height: 36px;
+      font: 12.5px var(--ss);
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+
+    select:focus, .f:focus {
+      border-color: var(--ac-hi);
+      box-shadow: 0 0 0 3px var(--ac-soft);
+      outline: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #008f8a 0%, var(--ac) 48%, var(--ac-hi) 100%);
+      color: var(--btn-tx);
+      border: 0;
+      border-radius: 999px;
+      font: 600 12.5px var(--ss);
+      min-height: 36px;
+      padding: 7px 16px;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px var(--ac-glow);
+      transition: filter .15s ease, transform .12s ease;
+    }
+
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn.ghost {
+      background: var(--glass);
+      color: var(--tx-soft);
+      border: 1px solid var(--ln);
+      box-shadow: var(--rim);
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn.ghost:hover {
+      border-color: var(--ac-hi);
+      color: var(--ac-hi);
+      background: var(--ac-soft);
+    }
+
+    .x {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--dn);
+      cursor: pointer;
+      font: 600 11.5px var(--ss);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .x:hover {
+      background: color-mix(in srgb, var(--dn) 14%, transparent);
+      border-color: color-mix(in srgb, var(--dn) 30%, transparent);
+    }
+
+    .seg {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--ln);
+      border-radius: 999px;
+      background: var(--well);
+      box-shadow: var(--rim);
+    }
+
+    .seg button {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      color: var(--mu);
+      min-height: 28px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font: 600 11.5px var(--sf);
+      transition: background .16s ease, color .16s ease;
+    }
+
+    .seg button[aria-pressed=true] {
+      background: var(--glass-hi);
+      border-color: var(--ln-hi);
+      color: var(--ac-hi);
+    }
+
+    /* Strip */
+    .strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 12px clamp(18px, 2.4vw, 28px);
+      border-bottom: 1px solid var(--ln);
+      flex-wrap: wrap;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
     }
 
     .banner {
-      margin: 14px 18px 0;
+      margin: 12px clamp(18px, 2.4vw, 28px) 0;
       padding: 10px 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      background: rgba(239, 68, 68, 0.1);
-      color: #fca5a5;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--dn) 45%, transparent);
+      background: color-mix(in srgb, var(--dn) 12%, var(--well));
+      color: var(--dn);
       font-size: 12px;
       display: none;
     }
+    .banner.visible { display: block; }
 
-    .banner.visible {
-      display: block;
+    /* Bento Grid */
+    main.bento {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+      gap: 16px;
+      padding: 16px clamp(18px, 2.4vw, 28px) 28px;
+      align-items: start;
     }
 
+    .card {
+      position: relative;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 20px 22px;
+      background: var(--glass-card), var(--p-solid);
+      border: 1px solid var(--ln);
+      border-radius: 20px;
+      box-shadow: var(--rim-hi), var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .card:hover { border-color: var(--ln-hi); }
+
+    .panel-kicker {
+      display: block;
+      font: 700 9.5px var(--sf);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ac-hi);
+      margin-bottom: 3px;
+    }
+
+    h2 {
+      font: 600 18px var(--ss);
+      margin: 0;
+      letter-spacing: -0.02em;
+      color: var(--tx);
+    }
+
+    h3 {
+      font: 600 11px var(--ss);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--mu);
+      margin: 4px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .note { color: var(--mu); font-size: 11.5px; margin: 0; }
+    .mono { font-family: var(--sf); }
+    .up { color: var(--up); }
+    .dn { color: var(--dn); }
+
+    /* Options Ladder Table */
     .table-wrap {
-      margin: 14px 18px 24px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      background: var(--well);
+      border: 1px solid var(--ln);
+      border-radius: 16px;
       overflow-x: auto;
     }
 
-    table {
+    table.ladder {
       width: 100%;
       border-collapse: collapse;
-      font-family: var(--font-mono);
+      font-family: var(--sf);
       font-size: 12px;
     }
 
-    th, td {
-      padding: 7px 10px;
-      border-bottom: 1px solid var(--border);
+    table.ladder th, table.ladder td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--ln);
       text-align: right;
       white-space: nowrap;
     }
 
-    thead tr.group-row th {
-      background: var(--bg-header);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      text-align: center;
-      color: var(--text-primary);
-      border-bottom: 1px solid var(--border-strong);
-    }
-
-    thead tr.col-row th {
-      background: var(--bg-panel);
-      color: var(--text-secondary);
+    table.ladder thead tr.group-row th {
+      background: rgba(255, 255, 255, 0.025);
+      font-family: var(--ss);
       font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: center;
+      color: var(--tx-soft);
+      border-bottom: 1px solid var(--ln-hi);
+    }
+
+    table.ladder thead tr.col-row th {
+      color: var(--mu);
+      font-size: 10.5px;
       font-weight: 600;
     }
 
-    th.strike-col, td.strike-col {
+    table.ladder th.strike-col, table.ladder td.strike-col {
       text-align: center;
       font-weight: 700;
-      background: rgba(15, 23, 42, 0.9);
-      border-left: 1px solid var(--border-strong);
-      border-right: 1px solid var(--border-strong);
-      color: var(--text-primary);
+      background: rgba(0, 161, 156, 0.06);
+      border-left: 1px solid var(--ln-hi);
+      border-right: 1px solid var(--ln-hi);
+      color: var(--tx);
     }
 
-    tr.itm td.call-cell {
-      background: var(--bg-itm);
+    table.ladder tr.itm td.call-cell { background: rgba(0, 161, 156, 0.08); }
+    table.ladder tr.otm td.put-cell { background: rgba(0, 161, 156, 0.08); }
+    table.ladder tr.atm td { background: rgba(245, 158, 11, 0.14); }
+    table.ladder tr.atm td.strike-col { color: var(--amber); }
+    table.ladder tbody tr:hover td { background: var(--ac-soft); }
+
+    .bid { color: var(--up); }
+    .ask { color: var(--dn); }
+    .last { color: var(--tx); font-weight: 600; }
+    .ivol { color: var(--ma50); }
+
+    /* Futures Curve Chart & Table */
+    .curve-box {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background:
+        radial-gradient(480px 180px at 70% 15%, rgba(0, 161, 156, 0.08), transparent 70%),
+        var(--well);
+      border: 1px solid var(--ln);
+      border-radius: 16px;
+      overflow: hidden;
     }
 
-    tr.otm td.put-cell {
-      background: var(--bg-itm);
+    .curve-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
-    tr.atm td {
-      background: var(--bg-atm);
+    svg text { fill: var(--mu); font: 10px var(--sf); }
+
+    .curve-table-wrap {
+      max-height: 260px;
+      overflow-y: auto;
+      background: var(--well);
+      border: 1px solid var(--ln);
+      border-radius: 16px;
     }
 
-    tr.atm td.strike-col {
-      color: var(--accent-amber);
+    table.curve-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--sf);
+      font-size: 12px;
     }
 
-    tbody tr:hover td {
-      background: var(--bg-row-hover);
+    table.curve-tbl th, table.curve-tbl td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--ln);
+      text-align: right;
     }
 
-    .bid {
-      color: var(--accent-green);
+    table.curve-tbl th:first-child, table.curve-tbl td:first-child { text-align: left; }
+    table.curve-tbl th { color: var(--mu); font-size: 10.5px; text-transform: uppercase; }
+    table.curve-tbl tbody tr:hover td { background: var(--ac-soft); }
+
+    /* Rules & Alerts */
+    .bld {
+      background: var(--well);
+      border: 1px solid var(--ln);
+      box-shadow: var(--rim);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    .ask {
-      color: #f87171;
+    .grow {
+      flex: 1;
+      min-height: 110px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 4px;
     }
 
-    .last {
-      color: var(--text-primary);
-      font-weight: 600;
+    .ri {
+      padding: 12px 14px;
+      border: 1px solid var(--ln);
+      border-radius: 14px;
+      background: var(--well);
+      margin-bottom: 8px;
     }
 
-    .ivol {
-      color: #93c5fd;
+    .tag {
+      display: inline-block;
+      font: 600 10.5px var(--sf);
+      border: 1px solid var(--ln);
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin-left: 6px;
+      color: var(--mu);
+      background: var(--glass);
     }
 
-    .empty-state {
-      text-align: center !important;
-      padding: 40px 16px !important;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
+    .tag.on {
+      color: var(--up);
+      background: color-mix(in srgb, var(--up) 12%, var(--well));
+      border-color: color-mix(in srgb, var(--up) 45%, var(--ln));
     }
 
-    /* Modal */
+    .bar {
+      height: 5px;
+      background: var(--well);
+      border: 1px solid var(--ln);
+      border-radius: 999px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--ac) 0%, var(--ac-hi) 100%);
+      border-radius: 999px;
+      transition: width 1s linear;
+    }
+
+    /* Modal & Toast */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 60;
     }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
+      background: var(--p-solid);
+      border: 1px solid var(--ln-hi);
+      border-radius: 20px;
       width: 100%;
       max-width: 620px;
-      padding: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-shell);
     }
 
-    .modal h2 {
-      font-size: 15px;
-      margin-bottom: 8px;
-    }
-
-    .modal p {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-bottom: 10px;
-    }
-
-    textarea {
+    .modal textarea {
       width: 100%;
-      height: 220px;
-      background: var(--bg-app);
-      color: var(--text-primary);
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
+      height: 200px;
+      background: var(--well);
+      color: var(--tx);
+      border: 1px solid var(--ln-hi);
+      border-radius: 12px;
       padding: 10px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      margin-bottom: 12px;
-      resize: vertical;
+      font-family: var(--sf);
+      font-size: 11.5px;
+      margin: 10px 0 14px;
     }
 
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      background: var(--p2);
+      color: var(--tx);
+      border: 1px solid var(--ac-hi);
+      box-shadow: var(--rim), 0 16px 40px rgba(0, 0, 0, 0.55);
+      font-weight: 600;
+      padding: 12px 18px;
+      border-radius: 14px;
+      max-width: 380px;
+      z-index: 70;
+    }
+
+    @media (max-width: 1080px) {
+      main.bento { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <h1>Brent Option Ladder</h1>
-      <span class="badge" id="statusBadge">
-        <span class="dot" id="statusDot"></span>
-        <span id="statusText">Idle</span>
-      </span>
-      <span class="badge">
-        Underlying: <strong class="mono" id="underlyingDisplay">—</strong>
-      </span>
-    </div>
+  <div class="app-shell">
+    <header>
+      <div class="head-l">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L20 11.5C20 16.5 16.4 21 12 21C7.6 21 4 16.5 4 11.5L12 2Z" fill="url(#pg)" stroke="#00d2b8" stroke-width="1.2" />
+            <circle cx="12" cy="13.5" r="3.4" fill="#070c0d" fill-opacity="0.72" stroke="#00d4a1" stroke-width="1.1" />
+            <defs>
+              <linearGradient id="pg" x1="4" y1="2" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#00d4a1" />
+                <stop offset="1" stop-color="#007f7b" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span>OBSIDION</span>
+        </div>
 
-    <div class="controls">
-      <input
-        type="text"
-        id="endpointInput"
-        placeholder="http://127.0.0.1:5000/api/ladder"
-        aria-label="Bridge Endpoint URL"
-      />
-      <button id="saveEndpointBtn">Save URL</button>
-      <button class="primary" id="refreshNowBtn">Refresh Now</button>
-      <button id="toggleTimerBtn">Pause Timer</button>
-      <button id="openJsonModalBtn">Paste JSON</button>
-    </div>
-  </header>
+        <nav id="app-tabs" role="tablist">
+          <button id="tab-desk" role="tab" aria-selected="true">Ladder &amp; Curve</button>
+          <button id="tab-alarms" role="tab" aria-selected="false">Alarms &amp; Rules (<span id="alarmBadgeCount">0</span>)</button>
+        </nav>
 
-  <div class="timer-bar">
-    <div class="timer-left">
-      <span>Auto-refresh every <strong>15:00</strong></span>
-      <span>Next fetch in: <strong class="mono" id="countdownDisplay">15:00</strong></span>
-      <div class="progress-wrap">
-        <div class="progress-fill" id="progressBar"></div>
+        <div class="tick">
+          <span class="pill-tag" id="underlyingTicker">ICE BRENT</span>
+          <b id="underlyingPrice">—</b>
+          <span class="note mono" id="curveSpreadPill">M1–M12: —</span>
+        </div>
+      </div>
+
+      <div class="head-r">
+        <span class="live-indicator" id="statusBadge"><i></i> <span id="statusText">Idle</span></span>
+        <button type="button" class="btn ghost" id="theme-toggle">☀ Light</button>
+      </div>
+    </header>
+
+    <div class="strip">
+      <div class="row">
+        <input type="text" class="f" id="endpointInput" style="width:260px" placeholder="http://127.0.0.1:5000/api/ladder" aria-label="Bridge Endpoint URL" />
+        <button class="btn ghost" id="saveEndpointBtn">Save URL</button>
+        <button class="btn" id="refreshNowBtn">Refresh now</button>
+        <button class="btn ghost" id="loadDemoBtn">Load Demo Data</button>
+        <button class="btn ghost" id="openJsonModalBtn">Paste JSON</button>
+      </div>
+      <div class="row">
+        <span class="note mono" id="lastUpdatedDisplay">Last update: Never</span>
       </div>
     </div>
-    <div class="mono" id="lastUpdatedDisplay">Last update: Never</div>
+
+    <div class="banner" id="errorBanner"></div>
+
+    <!-- VIEW 1: OPTIONS LADDER & FUTURES CURVE -->
+    <main id="desk-view" class="bento">
+      <section class="card">
+        <div class="hd">
+          <div>
+            <span class="panel-kicker">ICE BRENT OPTIONS</span>
+            <h2>Options Ladder</h2>
+          </div>
+          <span class="note mono" id="atmNote">ATM Strike: —</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ladder">
+            <thead>
+              <tr class="group-row">
+                <th colspan="4">CALLS (BID / ASK / LAST / IVOL)</th>
+                <th class="strike-col" rowspan="2">STRIKE</th>
+                <th colspan="4">PUTS (IVOL / LAST / BID / ASK)</th>
+              </tr>
+              <tr class="col-row">
+                <th>BID</th><th>ASK</th><th>LAST</th><th>IVOL</th>
+                <th>IVOL</th><th>LAST</th><th>BID</th><th>ASK</th>
+              </tr>
+            </thead>
+            <tbody id="ladderBody">
+              <tr>
+                <td colspan="9" style="text-align:center;padding:36px;color:var(--mu)">
+                  Waiting for data from <code>http://127.0.0.1:5000/api/ladder</code>. Start <code>blp_ladder_bridge.py</code> or click <strong>Load Demo Data</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="hd">
+          <div>
+            <span class="panel-kicker">TERM STRUCTURE</span>
+            <h2>ICE Brent Futures Curve</h2>
+          </div>
+          <span class="note mono" id="curveStructureLabel">—</span>
+        </div>
+
+        <div class="curve-box" id="curveChart"></div>
+
+        <div class="curve-table-wrap">
+          <table class="curve-tbl">
+            <thead>
+              <tr>
+                <th>Contract</th>
+                <th>Bid</th>
+                <th>Ask</th>
+                <th>Last</th>
+                <th>vs M1</th>
+              </tr>
+            </thead>
+            <tbody id="curveBody">
+              <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--mu)">No futures curve data yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: ALARMS & RULES -->
+    <main id="alarms-view" class="bento" hidden>
+      <section class="card">
+        <div class="hd">
+          <div>
+            <span class="panel-kicker">AUTOMATION</span>
+            <h2>New Alarm Rule</h2>
+          </div>
+        </div>
+
+        <div class="bld">
+          <div class="seg" id="ruleKindSeg">
+            <button data-k="underlying" aria-pressed="true">Underlying</button>
+            <button data-k="ivol" aria-pressed="false">ATM IVOL</button>
+            <button data-k="spread" aria-pressed="false">M1–M12 Spread</button>
+          </div>
+
+          <div class="row">
+            <select id="ruleOp">
+              <option value="gt">is above (&gt;)</option>
+              <option value="lt">is below (&lt;)</option>
+            </select>
+            <input type="number" step="0.01" class="f" id="ruleTarget" placeholder="Target value (e.g. 75.00)" style="width:180px" />
+          </div>
+
+          <div class="row">
+            <input type="text" class="f" id="ruleName" placeholder="Alarm name (optional)" style="flex:1;min-width:160px" />
+            <button class="btn" id="saveRuleBtn">Save Alarm</button>
+          </div>
+        </div>
+
+        <h3>Active Rules</h3>
+        <div class="grow" id="rulesList"></div>
+      </section>
+
+      <section class="card">
+        <div class="hd">
+          <div>
+            <span class="panel-kicker">MONITORING</span>
+            <h2>Alert Center</h2>
+          </div>
+        </div>
+
+        <div>
+          <p class="note mono" id="countdownDisplay">Next fetch in: 05:00</p>
+          <div class="bar"><i id="progressBar"></i></div>
+        </div>
+
+        <div class="row">
+          <select id="pollSelect" aria-label="Check interval">
+            <option value="30">Every 30 s</option>
+            <option value="60">Every 1 min</option>
+            <option value="300" selected>Every 5 min</option>
+            <option value="900">Every 15 min</option>
+          </select>
+          <button class="btn ghost" id="toggleTimerBtn">Pause Timer</button>
+        </div>
+
+        <div class="row">
+          <button class="btn ghost" id="enableNotifBtn">Enable notifications</button>
+          <label class="note" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="soundToggle" checked /> Sound chime
+          </label>
+        </div>
+
+        <h3>Triggered Alerts <button class="x" id="clearAlertsBtn">Clear all</button></h3>
+        <div class="grow" id="alertsLog"></div>
+      </section>
+    </main>
   </div>
 
-  <div class="banner" id="errorBanner"></div>
-
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr class="group-row">
-          <th colspan="4">CALLS (PX_BID / PX_ASK / PX_LAST / IVOL_MID)</th>
-          <th class="strike-col" rowspan="2">STRIKE</th>
-          <th colspan="4">PUTS (IVOL_MID / PX_LAST / PX_BID / PX_ASK)</th>
-        </tr>
-        <tr class="col-row">
-          <th>BID</th>
-          <th>ASK</th>
-          <th>LAST</th>
-          <th>IVOL</th>
-          <th>IVOL</th>
-          <th>LAST</th>
-          <th>BID</th>
-          <th>ASK</th>
-        </tr>
-      </thead>
-      <tbody id="ladderBody">
-        <tr>
-          <td colspan="9" class="empty-state">
-            Waiting for live data from <code>http://127.0.0.1:5000/api/ladder</code>. Start <code>blp_ladder_bridge.py</code> or click <strong>Paste JSON</strong>.
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
+  <!-- Paste JSON Modal -->
   <div class="modal-backdrop" id="jsonModal">
     <div class="modal">
-      <h2>Load Ladder JSON Manually</h2>
-      <p>Paste a JSON payload matching <code>{ "underlying": { "ticker": "COH7 Comdty", "price": ... }, "rows": [ { "strike": 99, "call": {...}, "put": {...} } ] }</code>.</p>
-      <textarea id="jsonTextarea" placeholder='{"underlying":{"ticker":"COH7 Comdty","price":98.5},"rows":[{"strike":99,"call":{"PX_BID":1.2,"PX_ASK":1.35,"PX_LAST":1.28,"IVOL_MID":24.5},"put":{"PX_BID":1.6,"PX_ASK":1.75,"PX_LAST":1.7,"IVOL_MID":25.1}}]}'></textarea>
-      <div class="modal-actions">
-        <button id="closeJsonModalBtn">Cancel</button>
-        <button class="primary" id="applyJsonBtn">Apply JSON</button>
+      <h2 style="margin-bottom:6px">Load Ladder &amp; Curve JSON</h2>
+      <p class="note">Paste a JSON payload from <code>blp_ladder_bridge.py</code>.</p>
+      <textarea id="jsonTextarea" placeholder='{"underlying":{"ticker":"COH7 Comdty","price":74.5},"futures_curve":[],"rows":[]}'></textarea>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn ghost" id="closeJsonModalBtn">Cancel</button>
+        <button class="btn" id="applyJsonBtn">Apply JSON</button>
       </div>
     </div>
   </div>
 
-  <script>
-    const REFRESH_INTERVAL_SEC = 15 * 60; // 900 seconds = 15 minutes
-    const STORAGE_KEY = "blp_ladder_endpoint_v1";
-    const DEFAULT_ENDPOINT = "http://127.0.0.1:5000/api/ladder";
+  <div class="toast" id="toast" hidden role="status"></div>
 
-    let remainingSec = REFRESH_INTERVAL_SEC;
+  <script>
+    // Theme toggle
+    (() => {
+      const btn = document.getElementById('theme-toggle');
+      const effective = () => document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      const sync = () => {
+        const mode = effective();
+        btn.textContent = mode === 'dark' ? '☀ Light' : '☾ Dark';
+      };
+      btn.addEventListener('click', () => {
+        const next = effective() === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('modulus-theme', next); } catch (e) {}
+        sync();
+      });
+      sync();
+    })();
+
+    // Tabs
+    const tabDesk = document.getElementById('tab-desk');
+    const tabAlarms = document.getElementById('tab-alarms');
+    const deskView = document.getElementById('desk-view');
+    const alarmsView = document.getElementById('alarms-view');
+
+    function switchTab(tab) {
+      const isDesk = tab === 'desk';
+      tabDesk.setAttribute('aria-selected', String(isDesk));
+      tabAlarms.setAttribute('aria-selected', String(!isDesk));
+      deskView.hidden = !isDesk;
+      alarmsView.hidden = isDesk;
+    }
+    tabDesk.addEventListener('click', () => switchTab('desk'));
+    tabAlarms.addEventListener('click', () => switchTab('alarms'));
+
+    // State
+    const STORAGE_ENDPOINT = 'obsidion_endpoint_v1';
+    const STORAGE_RULES = 'obsidion_rules_v1';
+    const STORAGE_ALERTS = 'obsidion_alerts_v1';
+    const DEFAULT_ENDPOINT = 'http://127.0.0.1:5000/api/ladder';
+
+    let pollIntervalSec = Number(document.getElementById('pollSelect').value);
+    let remainingSec = pollIntervalSec;
     let isPaused = false;
     let isFetching = false;
+    let ruleKind = 'underlying';
+    let rules = JSON.parse(localStorage.getItem(STORAGE_RULES) || '[]');
+    let triggeredAlerts = JSON.parse(localStorage.getItem(STORAGE_ALERTS) || '[]');
 
-    const endpointInput = document.getElementById("endpointInput");
-    const saveEndpointBtn = document.getElementById("saveEndpointBtn");
-    const refreshNowBtn = document.getElementById("refreshNowBtn");
-    const toggleTimerBtn = document.getElementById("toggleTimerBtn");
-    const countdownDisplay = document.getElementById("countdownDisplay");
-    const progressBar = document.getElementById("progressBar");
-    const lastUpdatedDisplay = document.getElementById("lastUpdatedDisplay");
-    const underlyingDisplay = document.getElementById("underlyingDisplay");
-    const ladderBody = document.getElementById("ladderBody");
-    const errorBanner = document.getElementById("errorBanner");
-    const statusDot = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
+    const endpointInput = document.getElementById('endpointInput');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusText = document.getElementById('statusText');
+    const errorBanner = document.getElementById('errorBanner');
+    const toastEl = document.getElementById('toast');
 
-    const jsonModal = document.getElementById("jsonModal");
-    const jsonTextarea = document.getElementById("jsonTextarea");
-    const openJsonModalBtn = document.getElementById("openJsonModalBtn");
-    const closeJsonModalBtn = document.getElementById("closeJsonModalBtn");
-    const applyJsonBtn = document.getElementById("applyJsonBtn");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { toastEl.hidden = true; }, 4500);
+    }
 
-    function loadEndpoint() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      endpointInput.value = saved && saved.trim() ? saved.trim() : DEFAULT_ENDPOINT;
+    function playChime() {
+      if (!document.getElementById('soundToggle').checked) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (e) {}
     }
 
     function setStatus(state, text) {
-      statusDot.className = "dot" + (state ? ` ${state}` : "");
+      statusBadge.className = 'live-indicator' + (state ? ` ${state}` : '');
       statusText.textContent = text;
     }
 
-    function showError(msg) {
-      errorBanner.textContent = msg;
-      errorBanner.classList.add("visible");
-      setStatus("error", "Disconnected");
+    function fmtNum(v, d = 2) {
+      return v === null || v === undefined || Number.isNaN(Number(v)) ? '—' : Number(v).toFixed(d);
     }
 
-    function clearError() {
-      errorBanner.textContent = "";
-      errorBanner.classList.remove("visible");
+    function fmtIvol(v) {
+      return v === null || v === undefined || Number.isNaN(Number(v)) ? '—' : `${Number(v).toFixed(2)}%`;
     }
 
-    function fmtNum(val, decimals = 2) {
-      if (val === null || val === undefined || Number.isNaN(Number(val))) {
-        return "—";
-      }
-      return Number(val).toFixed(decimals);
-    }
-
-    function fmtIvol(val) {
-      if (val === null || val === undefined || Number.isNaN(Number(val))) {
-        return "—";
-      }
-      return `${Number(val).toFixed(2)}%`;
-    }
-
-    function renderLadder(payload) {
-      if (!payload || !Array.isArray(payload.rows)) {
-        throw new Error("Invalid payload: missing 'rows' array.");
-      }
-
-      const spot = payload.underlying && typeof payload.underlying.price === "number"
-        ? payload.underlying.price
-        : null;
-      const ticker = payload.underlying && payload.underlying.ticker
-        ? payload.underlying.ticker
-        : "COH7 Comdty";
-
-      underlyingDisplay.textContent = spot !== null
-        ? `${ticker} @ ${fmtNum(spot, 2)}`
-        : ticker;
-
-      const sortedRows = [...payload.rows].sort((a, b) => Number(a.strike) - Number(b.strike));
-
-      if (sortedRows.length === 0) {
-        ladderBody.innerHTML = `<tr><td colspan="9" class="empty-state">No option rows returned.</td></tr>`;
+    function renderCurveChart(curve) {
+      const container = document.getElementById('curveChart');
+      const valid = (curve || []).filter(c => typeof c.PX_LAST === 'number');
+      if (valid.length < 2) {
+        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--mu);font-size:12px">Need at least 2 futures contracts to plot curve</div>';
         return;
       }
 
-      let nearestStrike = null;
-      let minDiff = Infinity;
+      const w = 600, h = 210, padL = 44, padR = 20, padT = 20, padB = 28;
+      const prices = valid.map(d => d.PX_LAST);
+      const minP = Math.min(...prices) - 0.5;
+      const maxP = Math.max(...prices) + 0.5;
+      const xStep = (w - padL - padR) / Math.max(1, valid.length - 1);
+      const yScale = p => padT + (h - padT - padB) * (1 - (p - minP) / Math.max(0.01, maxP - minP));
+
+      const pts = valid.map((d, i) => `${(padL + i * xStep).toFixed(1)},${yScale(d.PX_LAST).toFixed(1)}`);
+      const areaPts = `${padL},${h - padB} ${pts.join(' ')} ${padL + (valid.length - 1) * xStep},${h - padB}`;
+
+      const circles = valid.map((d, i) => {
+        const cx = (padL + i * xStep).toFixed(1);
+        const cy = yScale(d.PX_LAST).toFixed(1);
+        return `
+          <circle cx="${cx}" cy="${cy}" r="4" fill="var(--ac-hi)" stroke="var(--p-solid)" stroke-width="1.5">
+            <title>${d.contract} (${d.label}): ${fmtNum(d.PX_LAST)}</title>
+          </circle>
+          <text x="${cx}" y="${h - 8}" text-anchor="middle">${d.label}</text>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--ac-hi)" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="var(--ac-hi)" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          <text x="6" y="${padT + 4}">${fmtNum(maxP, 1)}</text>
+          <text x="6" y="${h - padB}">${fmtNum(minP, 1)}</text>
+          <polygon points="${areaPts}" fill="url(#curveGrad)" />
+          <polyline points="${pts.join(' ')}" fill="none" stroke="var(--ac-hi)" stroke-width="2.4" />
+          ${circles}
+        </svg>
+      `;
+    }
+
+    function renderPayload(payload) {
+      if (!payload || !Array.isArray(payload.rows)) throw new Error("Missing 'rows' array.");
+
+      const spot = payload.underlying && typeof payload.underlying.price === 'number' ? payload.underlying.price : null;
+      const ticker = (payload.underlying && payload.underlying.ticker) || 'ICE BRENT';
+      document.getElementById('underlyingTicker').textContent = ticker;
+      document.getElementById('underlyingPrice').textContent = spot !== null ? fmtNum(spot) : '—';
+
+      // Ladder
+      const sorted = [...payload.rows].sort((a, b) => Number(a.strike) - Number(b.strike));
+      let nearestStrike = null, minDiff = Infinity, atmIvol = null;
       if (spot !== null) {
-        for (const r of sortedRows) {
+        for (const r of sorted) {
           const diff = Math.abs(Number(r.strike) - spot);
           if (diff < minDiff) {
             minDiff = diff;
             nearestStrike = Number(r.strike);
+            atmIvol = r.call && typeof r.call.IVOL_MID === 'number' ? r.call.IVOL_MID : null;
           }
         }
       }
+      document.getElementById('atmNote').textContent = nearestStrike !== null ? `ATM Strike: ${fmtNum(nearestStrike)}` : 'ATM Strike: —';
 
-      const html = sortedRows.map((row) => {
+      document.getElementById('ladderBody').innerHTML = sorted.map(row => {
         const strike = Number(row.strike);
-        const call = row.call || {};
-        const put = row.put || {};
-
+        const c = row.call || {}, p = row.put || {};
         const isAtm = nearestStrike !== null && strike === nearestStrike;
         const isCallItm = spot !== null && strike < spot;
-        const rowClass = [
-          isAtm ? "atm" : "",
-          isCallItm ? "itm" : "otm"
-        ].filter(Boolean).join(" ");
-
+        const cls = [isAtm ? 'atm' : '', isCallItm ? 'itm' : 'otm'].filter(Boolean).join(' ');
         return `
-          <tr class="${rowClass}">
-            <td class="call-cell bid">${fmtNum(call.PX_BID, 2)}</td>
-            <td class="call-cell ask">${fmtNum(call.PX_ASK, 2)}</td>
-            <td class="call-cell last">${fmtNum(call.PX_LAST, 2)}</td>
-            <td class="call-cell ivol">${fmtIvol(call.IVOL_MID)}</td>
-            <td class="strike-col">${fmtNum(strike, 2)}</td>
-            <td class="put-cell ivol">${fmtIvol(put.IVOL_MID)}</td>
-            <td class="put-cell last">${fmtNum(put.PX_LAST, 2)}</td>
-            <td class="put-cell bid">${fmtNum(put.PX_BID, 2)}</td>
-            <td class="put-cell ask">${fmtNum(put.PX_ASK, 2)}</td>
+          <tr class="${cls}">
+            <td class="call-cell bid">${fmtNum(c.PX_BID)}</td>
+            <td class="call-cell ask">${fmtNum(c.PX_ASK)}</td>
+            <td class="call-cell last">${fmtNum(c.PX_LAST)}</td>
+            <td class="call-cell ivol">${fmtIvol(c.IVOL_MID)}</td>
+            <td class="strike-col">${fmtNum(strike)}</td>
+            <td class="put-cell ivol">${fmtIvol(p.IVOL_MID)}</td>
+            <td class="put-cell last">${fmtNum(p.PX_LAST)}</td>
+            <td class="put-cell bid">${fmtNum(p.PX_BID)}</td>
+            <td class="put-cell ask">${fmtNum(p.PX_ASK)}</td>
           </tr>
         `;
-      }).join("");
+      }).join('');
 
-      ladderBody.innerHTML = html;
+      // Futures Curve
+      const curve = payload.futures_curve || [];
+      renderCurveChart(curve);
+      const m1 = curve[0] && typeof curve[0].PX_LAST === 'number' ? curve[0].PX_LAST : null;
+      const m12 = curve.length > 1 && typeof curve[curve.length - 1].PX_LAST === 'number' ? curve[curve.length - 1].PX_LAST : null;
+      const spread = (m1 !== null && m12 !== null) ? (m1 - m12) : null;
 
-      const now = new Date();
-      lastUpdatedDisplay.textContent = `Last update: ${now.toLocaleTimeString()}`;
-      setStatus("live", "Live blpapi");
-      clearError();
+      document.getElementById('curveSpreadPill').textContent = spread !== null ? `M1–M12: ${spread >= 0 ? '+' : ''}${fmtNum(spread)}` : 'M1–M12: —';
+      document.getElementById('curveStructureLabel').textContent = spread === null ? '—' : (spread >= 0 ? 'Backwardation' : 'Contango');
+
+      document.getElementById('curveBody').innerHTML = curve.length ? curve.map(item => {
+        const diff = (m1 !== null && typeof item.PX_LAST === 'number') ? item.PX_LAST - m1 : null;
+        const diffCls = diff === null ? '' : (diff >= 0 ? 'up' : 'dn');
+        return `
+          <tr>
+            <td><strong>${item.label}</strong> <span class="note">${item.contract}</span></td>
+            <td class="bid">${fmtNum(item.PX_BID)}</td>
+            <td class="ask">${fmtNum(item.PX_ASK)}</td>
+            <td class="last">${fmtNum(item.PX_LAST)}</td>
+            <td class="${diffCls}">${diff === null ? '—' : (diff >= 0 ? '+' : '') + fmtNum(diff)}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--mu)">No futures curve data.</td></tr>';
+
+      document.getElementById('lastUpdatedDisplay').textContent = `Last update: ${new Date().toLocaleTimeString()}`;
+      setStatus('live', 'Live blpapi');
+      errorBanner.classList.remove('visible');
+
+      evaluateAlarms({ spot, atmIvol, spread });
     }
 
+    // Alarm Evaluation
+    function evaluateAlarms(metrics) {
+      let firedAny = false;
+      rules.forEach(r => {
+        if (!r.active) return;
+        const val = r.kind === 'underlying' ? metrics.spot : r.kind === 'ivol' ? metrics.atmIvol : metrics.spread;
+        if (val === null || val === undefined) return;
+        const met = r.op === 'gt' ? val > r.target : val < r.target;
+        if (met) {
+          firedAny = true;
+          const entry = {
+            id: Date.now() + Math.random(),
+            time: new Date().toLocaleTimeString(),
+            name: r.name,
+            detail: `${r.kind.toUpperCase()} (${fmtNum(val)}) ${r.op === 'gt' ? '>' : '<'} ${fmtNum(r.target)}`
+          };
+          triggeredAlerts.unshift(entry);
+          if (triggeredAlerts.length > 50) triggeredAlerts.pop();
+          showToast(`ALARM: ${r.name} — ${entry.detail}`);
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification(`OBSIDION Alarm: ${r.name}`, { body: entry.detail });
+          }
+        }
+      });
+      if (firedAny) {
+        playChime();
+        localStorage.setItem(STORAGE_ALERTS, JSON.stringify(triggeredAlerts));
+        renderAlerts();
+      }
+    }
+
+    function renderRules() {
+      document.getElementById('alarmBadgeCount').textContent = rules.filter(r => r.active).length;
+      const el = document.getElementById('rulesList');
+      if (!rules.length) {
+        el.innerHTML = '<p class="note">No alarm rules yet. Create one on the left.</p>';
+        return;
+      }
+      el.innerHTML = rules.map((r, idx) => `
+        <div class="ri">
+          <div class="hd">
+            <div><strong>${r.name}</strong> <span class="tag ${r.active ? 'on' : ''}">${r.active ? 'Active' : 'Paused'}</span></div>
+            <div class="row">
+              <button class="btn ghost" onclick="toggleRule(${idx})">${r.active ? 'Pause' : 'Resume'}</button>
+              <button class="x" onclick="deleteRule(${idx})">Delete</button>
+            </div>
+          </div>
+          <p class="note mono" style="margin-top:6px">${r.kind.toUpperCase()} ${r.op === 'gt' ? '>' : '<'} ${fmtNum(r.target)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderAlerts() {
+      const el = document.getElementById('alertsLog');
+      if (!triggeredAlerts.length) {
+        el.innerHTML = '<p class="note">No triggered alerts yet.</p>';
+        return;
+      }
+      el.innerHTML = triggeredAlerts.map(a => `
+        <div class="ri">
+          <div class="hd">
+            <strong>${a.name}</strong>
+            <span class="note mono">${a.time}</span>
+          </div>
+          <p class="note mono" style="margin-top:4px;color:var(--ac-hi)">${a.detail}</p>
+        </div>
+      `).join('');
+    }
+
+    window.toggleRule = idx => {
+      rules[idx].active = !rules[idx].active;
+      localStorage.setItem(STORAGE_RULES, JSON.stringify(rules));
+      renderRules();
+    };
+    window.deleteRule = idx => {
+      rules.splice(idx, 1);
+      localStorage.setItem(STORAGE_RULES, JSON.stringify(rules));
+      renderRules();
+    };
+
+    document.querySelectorAll('#ruleKindSeg button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ruleKindSeg button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+        btn.setAttribute('aria-pressed', 'true');
+        ruleKind = btn.dataset.k;
+      });
+    });
+
+    document.getElementById('saveRuleBtn').addEventListener('click', () => {
+      const target = Number(document.getElementById('ruleTarget').value);
+      if (Number.isNaN(target) || document.getElementById('ruleTarget').value === '') {
+        showToast('Enter a valid numeric target.');
+        return;
+      }
+      const op = document.getElementById('ruleOp').value;
+      const name = document.getElementById('ruleName').value.trim() || `${ruleKind.toUpperCase()} ${op === 'gt' ? '>' : '<'} ${target}`;
+      rules.push({ kind: ruleKind, op, target, name, active: true });
+      localStorage.setItem(STORAGE_RULES, JSON.stringify(rules));
+      document.getElementById('ruleTarget').value = '';
+      document.getElementById('ruleName').value = '';
+      renderRules();
+      showToast(`Saved alarm: ${name}`);
+    });
+
+    document.getElementById('clearAlertsBtn').addEventListener('click', () => {
+      triggeredAlerts = [];
+      localStorage.setItem(STORAGE_ALERTS, '[]');
+      renderAlerts();
+    });
+
+    document.getElementById('enableNotifBtn').addEventListener('click', () => {
+      if (typeof Notification === 'undefined') return showToast('Browser notifications not supported.');
+      Notification.requestPermission().then(p => showToast(`Notification permission: ${p}`));
+    });
+
+    // Fetch & Timer
     async function fetchLadder() {
       if (isFetching) return;
       const url = endpointInput.value.trim();
-      if (!url) {
-        showError("Please enter a valid endpoint URL.");
-        return;
-      }
-
+      if (!url) return;
       isFetching = true;
-      setStatus("", "Fetching...");
-
+      setStatus('', 'Fetching...');
       try {
-        const res = await fetch(url, {
-          method: "GET",
-          headers: { "Accept": "application/json" },
-          cache: "no-store"
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status} from ${url}: ${errText || res.statusText}`);
-        }
-
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (data.error) {
-          throw new Error(`Bridge error: ${data.error}`);
-        }
-
-        renderLadder(data);
-        remainingSec = REFRESH_INTERVAL_SEC;
+        if (data.error) throw new Error(data.error);
+        renderPayload(data);
+        remainingSec = pollIntervalSec;
       } catch (err) {
-        let hint = "";
-        if (window.location.protocol === "https:" && url.startsWith("http://")) {
-          hint = " (Browser may block http:// from an https:// page—open this HTML file locally via file://.)";
-        }
-        showError(`${err.message}${hint}`);
+        errorBanner.textContent = `Bridge disconnected (${err.message}). Start blp_ladder_bridge.py or click Load Demo Data.`;
+        errorBanner.classList.add('visible');
+        setStatus('error', 'Disconnected');
       } finally {
         isFetching = false;
       }
     }
 
-    function updateCountdownDisplay() {
-      const mins = Math.floor(remainingSec / 60);
-      const secs = remainingSec % 60;
-      countdownDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-      const pct = Math.max(0, Math.min(100, (remainingSec / REFRESH_INTERVAL_SEC) * 100));
-      progressBar.style.width = `${pct}%`;
+    function updateCountdown() {
+      const m = Math.floor(remainingSec / 60), s = remainingSec % 60;
+      document.getElementById('countdownDisplay').textContent = `Next fetch in: ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      document.getElementById('progressBar').style.width = `${(remainingSec / pollIntervalSec) * 100}%`;
     }
 
     setInterval(() => {
       if (isPaused) return;
       if (remainingSec <= 1) {
-        remainingSec = REFRESH_INTERVAL_SEC;
-        updateCountdownDisplay();
+        remainingSec = pollIntervalSec;
         fetchLadder();
       } else {
         remainingSec -= 1;
-        updateCountdownDisplay();
       }
+      updateCountdown();
     }, 1000);
 
-    saveEndpointBtn.addEventListener("click", () => {
-      const val = endpointInput.value.trim() || DEFAULT_ENDPOINT;
-      endpointInput.value = val;
-      localStorage.setItem(STORAGE_KEY, val);
-      remainingSec = REFRESH_INTERVAL_SEC;
-      updateCountdownDisplay();
-      fetchLadder();
+    document.getElementById('pollSelect').addEventListener('change', e => {
+      pollIntervalSec = Number(e.target.value);
+      remainingSec = pollIntervalSec;
+      updateCountdown();
     });
 
-    refreshNowBtn.addEventListener("click", () => {
-      remainingSec = REFRESH_INTERVAL_SEC;
-      updateCountdownDisplay();
-      fetchLadder();
-    });
-
-    toggleTimerBtn.addEventListener("click", () => {
+    document.getElementById('toggleTimerBtn').addEventListener('click', e => {
       isPaused = !isPaused;
-      toggleTimerBtn.textContent = isPaused ? "Resume Timer" : "Pause Timer";
+      e.target.textContent = isPaused ? 'Resume Timer' : 'Pause Timer';
     });
 
-    openJsonModalBtn.addEventListener("click", () => {
-      jsonModal.classList.add("open");
+    document.getElementById('saveEndpointBtn').addEventListener('click', () => {
+      localStorage.setItem(STORAGE_ENDPOINT, endpointInput.value.trim() || DEFAULT_ENDPOINT);
+      fetchLadder();
     });
 
-    closeJsonModalBtn.addEventListener("click", () => {
-      jsonModal.classList.remove("open");
+    document.getElementById('refreshNowBtn').addEventListener('click', fetchLadder);
+
+    // Demo Data
+    document.getElementById('loadDemoBtn').addEventListener('click', () => {
+      const spot = 74.65;
+      const strikes = [68, 70, 72, 73, 74, 75, 76, 77, 78, 80, 82];
+      const rows = strikes.map(k => {
+        const dist = spot - k;
+        const cLast = Math.max(0.15, dist + 1.85);
+        const pLast = Math.max(0.15, -dist + 1.85);
+        const ivol = 28.5 + Math.abs(dist) * 0.45;
+        return {
+          strike: k,
+          call: { PX_BID: cLast - 0.08, PX_ASK: cLast + 0.08, PX_LAST: cLast, IVOL_MID: ivol },
+          put: { PX_BID: pLast - 0.08, PX_ASK: pLast + 0.08, PX_LAST: pLast, IVOL_MID: ivol + 0.6 }
+        };
+      });
+      const futures_curve = Array.from({ length: 12 }, (_, i) => {
+        const px = +(spot - i * 0.34).toFixed(2);
+        return { contract: `CO${i + 1} Comdty`, label: `M${i + 1}`, PX_BID: px - 0.03, PX_ASK: px + 0.03, PX_LAST: px };
+      });
+      renderPayload({ underlying: { ticker: 'CO1 Comdty (DEMO)', price: spot }, futures_curve, rows });
+      setStatus('live', 'Demo Mode');
     });
 
-    applyJsonBtn.addEventListener("click", () => {
+    // Modal
+    const jsonModal = document.getElementById('jsonModal');
+    document.getElementById('openJsonModalBtn').addEventListener('click', () => jsonModal.classList.add('open'));
+    document.getElementById('closeJsonModalBtn').addEventListener('click', () => jsonModal.classList.remove('open'));
+    document.getElementById('applyJsonBtn').addEventListener('click', () => {
       try {
-        const parsed = JSON.parse(jsonTextarea.value);
-        renderLadder(parsed);
-        jsonModal.classList.remove("open");
+        renderPayload(JSON.parse(document.getElementById('jsonTextarea').value));
+        jsonModal.classList.remove('open');
       } catch (err) {
         alert(`Invalid JSON: ${err.message}`);
       }
     });
 
-    loadEndpoint();
-    updateCountdownDisplay();
+    // Init
+    endpointInput.value = localStorage.getItem(STORAGE_ENDPOINT) || DEFAULT_ENDPOINT;
+    renderRules();
+    renderAlerts();
+    updateCountdown();
     fetchLadder();
   </script>
 </body>
